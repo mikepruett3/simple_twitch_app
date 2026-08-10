@@ -115,10 +115,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          readarray -t files < <(find release-assets -type f | sort)
           if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
-            gh release upload "${GITHUB_REF_NAME}" release-assets/* --clobber
+            gh release upload "${GITHUB_REF_NAME}" "${files[@]}" --clobber
           else
-            gh release create "${GITHUB_REF_NAME}" release-assets/* \
+            gh release create "${GITHUB_REF_NAME}" "${files[@]}" \
               --verify-tag \
               --generate-notes \
               --title "Twitch App ${GITHUB_REF_NAME}"
