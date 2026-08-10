@@ -3,10 +3,13 @@
 // https://www.electronforge.io/config/makers/squirrel.windows
 if (require('electron-squirrel-startup')) return;
 
-const { app, session, BrowserWindow, Menu, Tray, nativeImage, dialog } = require('electron')
+const { app, autoUpdater, session, BrowserWindow, Menu, Tray, nativeImage, dialog } = require('electron')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 const { getHA, setHA } = require('./settings.js');
+
+const APP_NAME = 'Twitch App';
+const GITHUB_UPDATE_FEED = 'https://github.com/mikepruett3/simple_twitch_app/releases/latest/download';
 
 const BetterTTVURL = pathToFileURL(path.join(__dirname, "extensions/BetterTTV/betterttv.js")).href
 const stylingURL = pathToFileURL(path.join(__dirname, "style/override.css")).href
@@ -20,11 +23,13 @@ if (!getHA()) {
     app.disableHardwareAcceleration()
 }
 
+let mainWindow = null;
+
 const createWindow = () => {
-    const window = new BrowserWindow({
+    mainWindow = new BrowserWindow({
         width: 1280,
         height: 720,
-        title: "Twitch App",
+        title: APP_NAME,
         icon: __dirname + '/images/Twitch.png',
         autoHideMenuBar: true,
         webPreferences: {
@@ -36,15 +41,15 @@ const createWindow = () => {
         }
   })
 
-    window.webContents.on("will-navigate", (event, url) => {
+    mainWindow.webContents.on("will-navigate", (event, url) => {
         if (url.indexOf("https://www.twitch.tv") !== 0) {
           event.preventDefault()
         }
     })
 
-    window.webContents.on("did-navigate", (event, url) => {
+    mainWindow.webContents.on("did-navigate", (event, url) => {
         if (url.indexOf("https://www.twitch.tv") !== 0) return
-        window.webContents.executeJavaScript(
+        mainWindow.webContents.executeJavaScript(
             `(function() {
               const head = document.getElementsByTagName('head')[0]
               const script = document.createElement('script')
@@ -60,9 +65,9 @@ const createWindow = () => {
         )
     })
 
-    window.loadURL("https://www.twitch.tv/directory/following")
-    window.once("ready-to-show", () => {
-        window.show()
+    mainWindow.loadURL("https://www.twitch.tv/directory/following")
+    mainWindow.once("ready-to-show", () => {
+        mainWindow.show()
     })
 
     ElectronBlocker.fromPrebuiltAdsAndTracking(globalThis.fetch).then((blocker) => {
@@ -102,7 +107,7 @@ const createWindow = () => {
         },
         {
             label: 'Reload',
-            click: () => window.reload()
+            click: () => mainWindow.reload()
         },
         {
             label: 'Quit',
@@ -123,9 +128,43 @@ const createWindow = () => {
         tray = new Tray(icon)
     }
 
-    tray.setToolTip('Twitch App')
-    tray.setTitle('Twitch App')
+    tray.setToolTip(APP_NAME)
+    tray.setTitle(APP_NAME)
     tray.setContextMenu(contextMenu)
+}
+
+function initializeAutoUpdater() {
+    // Auto-update is only supported on Windows via Squirrel; skip on other
+    // platforms and in development (where the app is not installed).
+    if (process.platform !== 'win32' || !app.isPackaged) return;
+
+    autoUpdater.setFeedURL({ url: GITHUB_UPDATE_FEED });
+
+    autoUpdater.on('update-downloaded', (_event, releaseNotes, releaseName) => {
+        const detail = releaseName
+            ? `Version ${releaseName} is ready to install.`
+            : 'A new version is ready to install.';
+
+        dialog.showMessageBox(mainWindow || undefined, {
+            type: 'info',
+            title: `${APP_NAME} Update Ready`,
+            message: 'An update has been downloaded.',
+            detail: `${detail}\n\nRestart now to apply the update, or it will be applied the next time you launch the app.`,
+            buttons: ['Restart Now', 'Later'],
+            defaultId: 0,
+            cancelId: 1
+        }).then(({ response }) => {
+            if (response === 0) autoUpdater.quitAndInstall();
+        });
+    });
+
+    autoUpdater.on('error', (error) => {
+        console.error(`Auto-updater error: ${error.message}`);
+    });
+
+    // Check for updates 10 seconds after launch, then every 4 hours
+    setTimeout(() => autoUpdater.checkForUpdates(), 10_000);
+    setInterval(() => autoUpdater.checkForUpdates(), 4 * 60 * 60 * 1_000);
 }
 
 app.whenReady().then(async () => {
@@ -138,6 +177,7 @@ app.whenReady().then(async () => {
         console.error('Failed to load Twitch Loot Collector:', err)
     }
     createWindow()
+    initializeAutoUpdater()
 })
 
 app.on('window-all-closed', () => {
