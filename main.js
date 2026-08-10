@@ -4,14 +4,15 @@
 if (require('electron-squirrel-startup')) return;
 
 const { app, session, BrowserWindow, Menu, Tray, nativeImage, dialog } = require('electron')
+const path = require('node:path')
+const { pathToFileURL } = require('node:url')
 const { getHA, setHA } = require('./settings.js');
 
-const BetterTTVPath = require("path").join(__dirname, "extensions/BetterTTV/betterttv.js")
-const stylingPath = require("path").join(__dirname, "style/override.css")
-//const TwitchLootCollector = require("path").join(__dirname, "extensions/Twitch-Loot-Collector")
+const BetterTTVURL = pathToFileURL(path.join(__dirname, "extensions/BetterTTV/betterttv.js")).href
+const stylingURL = pathToFileURL(path.join(__dirname, "style/override.css")).href
+const TwitchLootCollectorPath = path.join(__dirname, "extensions/Twitch-Loot-Collector")
 
 const { ElectronBlocker } = require('@ghostery/adblocker-electron');
-const fetch = require('cross-fetch'); // required 'fetch'
 
 // Disable Hardware Acceleration
 // https://www.electronjs.org/docs/latest/tutorial/offscreen-rendering
@@ -48,25 +49,23 @@ const createWindow = () => {
               const head = document.getElementsByTagName('head')[0]
               const script = document.createElement('script')
               script.type = 'text/javascript'
-              script.src = 'file://${BetterTTVPath}'
+              script.src = '${BetterTTVURL}'
               head.appendChild(script)
               const link = document.createElement('link')
               link.rel = 'stylesheet'
-              link.href = 'file://${stylingPath}'
+              link.href = '${stylingURL}'
                head.appendChild(link)
             })()`,
             true,
         )
     })
 
-    //window.webContents.session.loadExtension(TwitchLootCollector);
-
     window.loadURL("https://www.twitch.tv/directory/following")
     window.once("ready-to-show", () => {
         window.show()
     })
 
-    ElectronBlocker.fromPrebuiltAdsAndTracking(fetch).then((blocker) => {
+    ElectronBlocker.fromPrebuiltAdsAndTracking(globalThis.fetch).then((blocker) => {
         blocker.enableBlockingInSession(session.defaultSession);
     });
 
@@ -103,7 +102,7 @@ const createWindow = () => {
         },
         {
             label: 'Reload',
-            click: () => win.reload()
+            click: () => window.reload()
         },
         {
             label: 'Quit',
@@ -129,7 +128,15 @@ const createWindow = () => {
     tray.setContextMenu(contextMenu)
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+    // Load Twitch Loot Collector extension before window navigates so its
+    // content script is injected automatically by Electron's session layer.
+    try {
+        await session.defaultSession.loadExtension(TwitchLootCollectorPath)
+        console.log('Twitch Loot Collector loaded')
+    } catch (err) {
+        console.error('Failed to load Twitch Loot Collector:', err)
+    }
     createWindow()
 })
 
