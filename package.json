@@ -10,6 +10,8 @@
     "package": "electron-forge package",
     "package-mac": "electron-packager . twitch_app --overwrite --platform=darwin --arch=x64 --icon=twitch.ico --prune=true --out=release-builds --version-string.CompanyName=CE --version-string.FileDescription=CE --version-string.ProductName=\"simple twitch app\"",
     "make": "electron-forge make",
+    "make:linux": "electron-forge make --platform=linux",
+    "make:win": "electron-forge make --platform=win32 --arch=x64",
     "publish": "electron-forge publish"
   },
   "repository": {
