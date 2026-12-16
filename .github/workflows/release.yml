@@ -15,7 +15,8 @@ concurrency:
 jobs:
   linux-packages:
     name: Build Linux packages
-    runs-on: ubuntu-latest
+    # electron-installer-redhat is incompatible with RPM 6 on Ubuntu 26.04.
+    runs-on: ubuntu-24.04
 
     steps:
       - uses: actions/checkout@v4
