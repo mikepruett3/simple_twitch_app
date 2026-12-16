@@ -56,8 +56,15 @@ module.exports = {
       },
     },
     {
-      name: 'electron-forge-maker-appimage',
+      name: '@reforged/maker-appimage',
       platforms: ['linux'],
+      config: {
+        options: {
+          bin: 'simple_twitch_app',
+          icon: linuxIcons,
+          categories: ['Network'],
+        },
+      },
     },
   ],
   publishers: [
