@@ -20,7 +20,7 @@ To run, just launch the executable via the Desktop Shortcut, or the Executable d
 
 ## Building
 
-To build locally, clone the repository and install the dependencies.
+To build locally, install Node.js 22.13 or newer, then clone the repository and install the dependencies.
 
 ```powershell
 git clone https://github.com/mikepruett3/simple_twitch_app.git
@@ -39,6 +39,9 @@ To build the application installer.
 ```powershell
 npm run make
 ```
+
+On Linux, building all packages also requires RPM build tools and `mksquashfs`
+(provided by the `squashfs-tools` package on Debian and Ubuntu).
 
 ## Dependencies
 

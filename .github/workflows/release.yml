@@ -15,7 +15,8 @@ concurrency:
 jobs:
   linux-packages:
     name: Build Linux packages
-    runs-on: ubuntu-latest
+    # electron-installer-redhat is incompatible with RPM 6 on Ubuntu 26.04.
+    runs-on: ubuntu-24.04
 
     steps:
       - uses: actions/checkout@v4
@@ -25,8 +26,8 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Install RPM build tools
-        run: sudo apt-get update && sudo apt-get install --yes rpm
+      - name: Install Linux build tools
+        run: sudo apt-get update && sudo apt-get install --yes rpm squashfs-tools
 
       - name: Install dependencies
         run: npm ci
@@ -41,7 +42,7 @@ jobs:
           path: |
             out/make/deb/**/*.deb
             out/make/rpm/**/*.rpm
-            out/make/appimage/**/*.AppImage
+            out/make/AppImage/**/*.AppImage
           if-no-files-found: error
           retention-days: 7
 
