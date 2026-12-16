@@ -4,6 +4,8 @@
   "productName": "Twitch App",
   "description": "An Electron browser for Twitch with BetterTTV support.",
   "main": "main.js",
+  "author": "Nixdevil Productions",
+  "license": "GPL-3.0-or-later",
   "scripts": {
     "test": "electron --trace-warnings .",
     "start": "electron-forge start",
@@ -22,11 +24,6 @@
     "Electron",
     "Twitch"
   ],
-  "author": {
-    "name": "Mike Pruett",
-    "email": "mikepruett3@gmail.com"
-  },
-  "license": "GPL-3.0-or-later",
   "bugs": {
     "url": "https://github.com/mikepruett3/simple_twitch_app/issues"
   },
